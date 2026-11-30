@@ -97,6 +97,11 @@ jobs:
             --set image.repository="${{ secrets.DOCKERHUB_USERNAME }}/$IMAGE_NAME" \
             --set image.tag="${{ github.sha }}" \
             --wait --rollback-on-failure --timeout 5m
+      
+      - name: Show why deploy failed # <-- added for debug
+        if: failure() && steps.aks.outcome == 'success'
+        run: kubectl get events -n staging --sort-by='.lastTimestamp' | tail -n 30
+
       - name: Show what is running
         if: always() && steps.aks.outcome == 'success'
         run: kubectl get pods -n staging -l app="$RELEASE" -o wide; kubectl get httproute -n staging
@@ -135,6 +140,11 @@ jobs:
             --set image.repository="${{ secrets.DOCKERHUB_USERNAME }}/$IMAGE_NAME" \
             --set image.tag="$TAG" \
             --wait --rollback-on-failure --timeout 5m
+
+      - name: Show why deploy failed # <-- added for debug
+        if: failure() && steps.aks.outcome == 'success'
+        run: kubectl get events -n staging --sort-by='.lastTimestamp' | tail -n 30
+        
       - name: Show what is running
         if: always() && steps.aks.outcome == 'success'
         run: kubectl get pods -n prod -l app="$RELEASE" -o wide; kubectl get httproute -n prod
