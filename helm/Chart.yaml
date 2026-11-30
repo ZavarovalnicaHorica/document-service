@@ -1,4 +1,4 @@
-apiVersion: v1
+apiVersion: v2
 name: document-service
 description: Zavarovalnica Horica document-service (claim document storage and document.added.v1 outbox events)
 type: application
