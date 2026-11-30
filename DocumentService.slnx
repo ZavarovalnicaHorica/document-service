@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="DocumentService.Api/DocumentService.Api.csproj" />
+  <Project Path="DocumentService.Core/DocumentService.Core.csproj" />
+  <Project Path="DocumentService.DataAccess/DocumentService.DataAccess.csproj" />
+  <Project Path="DocumentService.Logic/DocumentService.Logic.csproj" />
+</Solution>

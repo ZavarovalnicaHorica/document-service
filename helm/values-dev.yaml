@@ -1,0 +1,8 @@
+image:
+  repository: document-service
+  tag: dev
+
+enviroment: Development
+
+auth:
+  mode: Disabbled

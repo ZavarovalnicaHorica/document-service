@@ -1,0 +1,35 @@
+image:
+  repository: document-service
+  tag: dev
+  pullPoliciy: IfNotPresent
+
+port: 8080
+evinroment: Production
+
+auth:
+  mode: Jwt
+  authority: http://auth-service:8081
+  requireHttpsMetadata: false
+
+database:
+  # Secret with key DB_CONNECTION_STRING created per namespace, e.g.:
+  #   kubectl -n staging create secret generic db-documents --from-literal=DB_CONNECTION_STRING=\
+  #     "Host=<server>.postgres.database.azure.com;Port=5432;Database=documents_staging;Username=<user>;Password=<password>;Ssl Mode=Require"
+  secretName: db-documents
+
+kafka:
+  enabled: false
+  bootstrapServers: ""
+  topicPrefix: ""
+
+route:
+  enabled: true
+  gateway: horica-gateway
+  pathPrefix: /api/documents
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 256Mi

@@ -1,0 +1,7 @@
+image:
+  pullPoliciy: IfNotPreset
+
+kafka:
+  enabled: true
+  bootstrapServers: hotice-kafka-kafka-bootstrap.kafka:9092
+  topicPrefix: "staging."

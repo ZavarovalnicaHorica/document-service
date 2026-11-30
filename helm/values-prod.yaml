@@ -1,0 +1,16 @@
+image:
+  pullPolicy: IfNotPresent
+
+kafaka:
+  enabled: true
+  bootstrapServers: horice-kafka-kafka-bootstrap.kafka:9092
+  topicPrefix: "prod."
+
+resources:
+  request:
+    cpu: 100m
+    memory: 192Mi
+  limits: 
+    memory: 384Mi
+
+  
