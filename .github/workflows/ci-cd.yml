@@ -88,7 +88,7 @@ jobs:
       - name: Ensure DB secret exists
         run: |
           kubectl -n staging create secret generic db-documents \
-            --from-literal=DB_CONNECTION_STRING="Host=${{ vars.DB_HOST }};Port=5432;Database=document_staging;Username=${{ vars.DB_USER }};Password=${{ secrets.DB_SHARED_PASSWORD }};Ssl Mode=Require" \
+            --from-literal=DB_CONNECTION_STRING="Host=${{ vars.DB_HOST }};Port=5432;Database=documents_staging;Username=${{ vars.DB_USER }};Password=${{ secrets.DB_SHARED_PASSWORD }};Ssl Mode=Require" \
             --dry-run=client -o yaml | kubectl apply -f -
       - name: Deploy to staging
         run: |
@@ -124,7 +124,7 @@ jobs:
       - name: Ensure DB secret exists
         run: |
           kubectl -n prod create secret generic db-documents \
-            --from-literal=DB_CONNECTION_STRING="Host=${{ vars.DB_HOST }};Port=5432;Database=document_prod;Username=${{ vars.DB_USER }};Password=${{ secrets.DB_SHARED_PASSWORD }};Ssl Mode=Require" \
+            --from-literal=DB_CONNECTION_STRING="Host=${{ vars.DB_HOST }};Port=5432;Database=documents_prod;Username=${{ vars.DB_USER }};Password=${{ secrets.DB_SHARED_PASSWORD }};Ssl Mode=Require" \
             --dry-run=client -o yaml | kubectl apply -f -
       - name: Deploy to prod
         env:
