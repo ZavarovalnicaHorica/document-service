@@ -92,11 +92,17 @@ jobs:
             --dry-run=client -o yaml | kubectl apply -f -
       - name: Deploy to staging
         run: |
-          helm upgrade --install "$RELEASE" ./helm -n staging \
+          if ! helm upgrade --install "$RELEASE" ./helm -n staging \
             -f helm/values-staging.yaml \
             --set image.repository="${{ secrets.DOCKERHUB_USERNAME }}/$IMAGE_NAME" \
             --set image.tag="${{ github.sha }}" \
-            --wait --rollback-on-failure --timeout 5m
+            --wait --timeout 2m; then
+            echo "=== CONTAINER LOGS ==="
+            kubectl logs -n staging -l app="$RELEASE" --all-containers --tail=100 || true
+            kubectl logs -n staging -l app="$RELEASE" --all-containers --previous --tail=100 || true
+            helm rollback "$RELEASE" -n staging 2>/dev/null || helm uninstall "$RELEASE" -n staging || true
+            exit 1
+          fi
       
       - name: Show why deploy failed # <-- added for debug
         if: failure() && steps.aks.outcome == 'success'
