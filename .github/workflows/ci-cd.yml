@@ -40,6 +40,11 @@ jobs:
           for env in dev staging prod; do
             ./linux-amd64/helm lint helm -f helm/values-$env.yaml
           done
+      - name: Ensure DB secret exists
+        run: |
+          kubectl -n staging create secret generic db-documents \
+            --from-literal=DB_CONNECTION_STRING="Host=${{ vars.DB_HOST }};Port=5432;Database=documents_staging;Username=${{ vars.DB_USER }};Password=${{ secrets.DB_SHARED_PASSWORD }};Ssl Mode=Require" \
+            --dry-run=client -o yaml | kubectl apply -f -
 
   build:
     needs: test
