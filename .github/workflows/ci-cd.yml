@@ -40,11 +40,6 @@ jobs:
           for env in dev staging prod; do
             ./linux-amd64/helm lint helm -f helm/values-$env.yaml
           done
-      - name: Ensure DB secret exists
-        run: |
-          kubectl -n staging create secret generic db-documents \
-            --from-literal=DB_CONNECTION_STRING="Host=${{ vars.DB_HOST }};Port=5432;Database=documents_staging;Username=${{ vars.DB_USER }};Password=${{ secrets.DB_SHARED_PASSWORD }};Ssl Mode=Require" \
-            --dry-run=client -o yaml | kubectl apply -f -
 
   build:
     needs: test
@@ -90,6 +85,11 @@ jobs:
       - uses: azure/setup-helm@v4
         with:
           version: ${{ env.HELM_VERSION }}
+      - name: Ensure DB secret exists
+        run: |
+          kubectl -n staging create secret generic db-documents \
+            --from-literal=DB_CONNECTION_STRING="Host=${{ vars.DB_HOST }};Port=5432;Database=document_staging;Username=${{ vars.DB_USER }};Password=${{ secrets.DB_SHARED_PASSWORD }};Ssl Mode=Require" \
+            --dry-run=client -o yaml | kubectl apply -f -
       - name: Deploy to staging
         run: |
           helm upgrade --install "$RELEASE" ./helm -n staging \
@@ -121,6 +121,11 @@ jobs:
       - uses: azure/setup-helm@v4
         with:
           version: ${{ env.HELM_VERSION }}
+      - name: Ensure DB secret exists
+        run: |
+          kubectl -n prod create secret generic db-documents \
+            --from-literal=DB_CONNECTION_STRING="Host=${{ vars.DB_HOST }};Port=5432;Database=document_prod;Username=${{ vars.DB_USER }};Password=${{ secrets.DB_SHARED_PASSWORD }};Ssl Mode=Require" \
+            --dry-run=client -o yaml | kubectl apply -f -
       - name: Deploy to prod
         env:
           TAG: ${{ inputs.tag || github.sha }}
@@ -130,94 +135,6 @@ jobs:
             --set image.repository="${{ secrets.DOCKERHUB_USERNAME }}/$IMAGE_NAME" \
             --set image.tag="$TAG" \
             --wait --rollback-on-failure --timeout 5m
-      - name: Show what is running
-        if: always() && steps.aks.outcome == 'success'
-        run: kubectl get pods -n prod -l app="$RELEASE" -o wide; kubectl get httproute -n prod
-
-deploy-staging:
-    needs: build
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    environment: staging
-    concurrency: deploy-staging
-    steps:
-      - uses: actions/checkout@v4
-      - uses: azure/login@v2
-        with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-      - id: aks
-        uses: azure/aks-set-context@v4
-        with:
-          resource-group: ${{ vars.AKS_RESOURCE_GROUP }}
-          cluster-name: ${{ vars.AKS_CLUSTER_NAME }}
-      - uses: azure/setup-helm@v4
-        with:
-          version: ${{ env.HELM_VERSION }}
-
-      - name: Ensure DB secret exists               # <--- IDEMPOTENT SECRET CREATION
-        run: |
-          kubectl -n staging create secret generic db-document \
-            --from-literal=DB_CONNECTION_STRING="Host=${{ vars.DB_HOST }};Port=5432;Database=document_staging;Username=${{ vars.DB_USER }};Password=${{ secrets.DB_SHARED_PASSWORD }};Ssl Mode=Require" \
-            --dry-run=client -o yaml | kubectl apply -f -
-
-      - name: Deploy to staging
-        run: |
-          helm upgrade --install "$RELEASE" ./helm -n staging \
-            -f helm/values-staging.yaml \
-            --set image.repository="${{ secrets.DOCKERHUB_USERNAME }}/$IMAGE_NAME" \
-            --set image.tag="${{ github.sha }}" \
-            --wait --rollback-on-failure --timeout 5m
-
-      # - name: Show cluster events on failure        # <--- ADD HERE (optional, helps debug)
-      #   if: failure() && steps.aks.outcome == 'success'
-      #   run: kubectl get events -n staging --sort-by='.lastTimestamp' | tail -n 30
-
-      - name: Show what is running
-        if: always() && steps.aks.outcome == 'success'
-        run: kubectl get pods -n staging -l app="$RELEASE" -o wide; kubectl get httproute -n staging
-
-deploy-prod:
-    needs: build
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    environment: prod
-    concurrency: deploy-prod
-    steps:
-      - uses: actions/checkout@v4
-      - uses: azure/login@v2
-        with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-      - id: aks
-        uses: azure/aks-set-context@v4
-        with:
-          resource-group: ${{ vars.AKS_RESOURCE_GROUP }}
-          cluster-name: ${{ vars.AKS_CLUSTER_NAME }}
-      - uses: azure/setup-helm@v4
-        with:
-          version: ${{ env.HELM_VERSION }}
-
-      - name: Ensure DB secret exists               # <--- IDEMPOTENT SECRET CREATION
-        run: |
-          kubectl -n prod create secret generic db-document \
-            --from-literal=DB_CONNECTION_STRING="Host=${{ vars.DB_HOST }};Port=5432;Database=document_prod;Username=${{ vars.DB_USER }};Password=${{ secrets.DB_SHARED_PASSWORD }};Ssl Mode=Require" \
-            --dry-run=client -o yaml | kubectl apply -f -
-
-      - name: Deploy to production
-        run: |
-          helm upgrade --install "$RELEASE" ./helm -n prod \
-            -f helm/values-prod.yaml \
-            --set image.repository="${{ secrets.DOCKERHUB_USERNAME }}/$IMAGE_NAME" \
-            --set image.tag="${{ github.sha }}" \
-            --wait --rollback-on-failure --timeout 5m
-
-      # - name: Show cluster events on failure        # <--- ADD HERE (optional, helps debug)
-      #   if: failure() && steps.aks.outcome == 'success'
-      #   run: kubectl get events -n prod --sort-by='.lastTimestamp' | tail -n 30
-
       - name: Show what is running
         if: always() && steps.aks.outcome == 'success'
         run: kubectl get pods -n prod -l app="$RELEASE" -o wide; kubectl get httproute -n prod
