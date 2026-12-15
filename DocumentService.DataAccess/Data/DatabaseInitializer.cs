@@ -16,9 +16,16 @@ public static class DatabaseInitializer
             {
                 using var scope = services.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<DocumentDbContext>();
-                // Use MigrateAsync() once you have generated EF Core migrations (`dotnet ef migrations add InitialCreate`).
-                // If you prefer schema creation without migration files (like claims-service), switch to EnsureCreatedAsync(ct).
-                await db.Database.MigrateAsync(ct);
+                // With EF Core migrations in the project, apply them. There are none yet, and MigrateAsync()
+                // without migrations creates no tables, so create the schema from the model instead.
+                if (db.Database.GetMigrations().Any())
+                {
+                    await db.Database.MigrateAsync(ct);
+                }
+                else
+                {
+                    await db.Database.EnsureCreatedAsync(ct);
+                }
                 return;
             }
             catch (Exception ex) when (attempt < maxAttempts && !ct.IsCancellationRequested)
