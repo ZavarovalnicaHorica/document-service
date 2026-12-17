@@ -3,5 +3,5 @@ image:
 
 kafka:
   enabled: true
-  bootstrapServers: hotice-kafka-kafka-bootstrap.kafka:9092
+  bootstrapServers: horica-kafka-kafka-bootstrap.kafka:9092
   topicPrefix: "staging."
